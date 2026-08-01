@@ -178,6 +178,10 @@ namespace RevitMCP.Core
                         result = SelectElement(parameters);
                         break;
                     
+                    case "undo_operation":
+                        result = UndoOperation(parameters);
+                        break;
+                    
                     case "zoom_to_element":
                         result = ZoomToElement(parameters);
                         break;
@@ -571,6 +575,11 @@ namespace RevitMCP.Core
                         result = DwgBeamExecutor.CreateBeamsFromDwg(_uiApp.ActiveUIDocument.Document, parameters);
                         break;
 
+                    // === DWG 圖層批次建牆模組 ===
+                    case "create_walls_from_dwg":
+                        result = DwgWallExecutor.CreateWallsFromDwg(_uiApp.ActiveUIDocument.Document, parameters);
+                        break;
+
                     case "get_linked_models":
                         result = GetLinkedModels();
                         break;
@@ -846,24 +855,52 @@ namespace RevitMCP.Core
         private object DeleteElement(JObject parameters)
         {
             Document doc = _uiApp.ActiveUIDocument.Document;
-            IdType elementId = parameters["elementId"]?.Value<IdType>() ?? 0;
+            
+            var idsToDelete = new List<ElementId>();
+
+            if (parameters["elementId"] != null)
+            {
+                IdType elementId = parameters["elementId"].Value<IdType>();
+                idsToDelete.Add(new ElementId(elementId));
+            }
+
+            if (parameters["elementIds"] != null && parameters["elementIds"].Type == JTokenType.Array)
+            {
+                var idArray = parameters["elementIds"].Value<JArray>();
+                foreach (var idToken in idArray)
+                {
+                    if (idToken.Type == JTokenType.Integer)
+                    {
+                        idsToDelete.Add(new ElementId(idToken.Value<IdType>()));
+                    }
+                }
+            }
+
+            if (idsToDelete.Count == 0)
+            {
+                throw new Exception("未提供有效的 Element ID");
+            }
 
             using (Transaction trans = new Transaction(doc, "刪除元素"))
             {
                 trans.Start();
 
-                Element element = doc.GetElement(new ElementId(elementId));
-                if (element == null)
+                int successCount = 0;
+                foreach (var id in idsToDelete)
                 {
-                    throw new Exception($"找不到元素 ID: {elementId}");
+                    Element element = doc.GetElement(id);
+                    if (element != null)
+                    {
+                        doc.Delete(id);
+                        successCount++;
+                    }
                 }
 
-                doc.Delete(new ElementId(elementId));
                 trans.Commit();
 
                 return new
                 {
-                    Message = $"成功刪除元素 ID: {elementId}"
+                    Message = $"成功刪除 {successCount} 個元素"
                 };
             }
         }
@@ -1715,6 +1752,7 @@ namespace RevitMCP.Core
             foreach (Room room in rooms)
             {
                 var openings = new List<object>();
+                double totalEffectiveArea = 0;
 
                 IList<IList<BoundarySegment>> segments = room.GetBoundarySegments(options);
                 if (segments != null)
@@ -1843,16 +1881,42 @@ namespace RevitMCP.Core
                                         double headHeightRaw = GetParamValue(fi, headBips, headNames) ?? (sillHeightRaw + heightRaw);
                                         double headHeight = headHeightRaw * FEET_TO_MM;
 
+                                        // 建築技術規則第41條：地板面以上75公分範圍內之窗或開口不計入採光面積
+                                        double effectiveHeight = 0;
+                                        if (sillHeight >= 750.0)
+                                        {
+                                            effectiveHeight = height;
+                                        }
+                                        else if (headHeight > 750.0)
+                                        {
+                                            effectiveHeight = headHeight - 750.0;
+                                        }
+
+                                        double factor = 1.0;
+                                        string famName = fi.Symbol.FamilyName;
+                                        if (famName.Contains("天窗") || famName.Contains("Skylight"))
+                                        {
+                                            factor = 3.0; // 天窗採光面積以3倍計算
+                                        }
+
+                                        double effectiveArea = (width / 1000.0) * (effectiveHeight / 1000.0) * factor;
+
+                                        if (isExterior)
+                                        {
+                                            totalEffectiveArea += effectiveArea;
+                                        }
+
                                         openings.Add(new
                                         {
                                             Id = insert.Id.GetIdValue(),
                                             Name = insert.Name,
-                                            FamilyName = fi.Symbol.FamilyName,
+                                            FamilyName = famName,
                                             Category = insert.Category.Name,
                                             Width = Math.Round(width, 2),
                                             Height = Math.Round(height, 2),
                                             SillHeight = Math.Round(sillHeight, 2),
                                             HeadHeight = Math.Round(headHeight, 2),
+                                            EffectiveArea = Math.Round(effectiveArea, 2),
                                             IsExterior = isExterior,
                                             IsExteriorSource = isExteriorSource,
                                             HostWallId = wall.Id.GetIdValue()
@@ -1871,13 +1935,37 @@ namespace RevitMCP.Core
                     tagIds = roomTagMap[room.Id.GetIdValue()];
                 }
 
+                string roomName = room.get_Parameter(BuiltInParameter.ROOM_NAME)?.AsString() ?? "未命名";
+                double roomAreaM2 = room.Area * 0.092903;
+                
+                // 判斷採光標準比例 (1/5 or 1/8)
+                double requiredRatio = 0.125; // 住宅、宿舍、病房等 1/8 (12.5%)
+                string[] schoolKeywords = { "教室", "Classroom", "幼稚園", "Kindergarten", "幼兒園" };
+                if (schoolKeywords.Any(k => roomName.IndexOf(k, StringComparison.OrdinalIgnoreCase) >= 0))
+                {
+                    requiredRatio = 0.20; // 幼兒園及學校教室 1/5 (20%)
+                }
+                
+                double requiredArea = roomAreaM2 * requiredRatio;
+
+                // 排除不檢討的房間
+                string[] excludeKeywords = { "廁所", "浴室", "走廊", "梯廳", "機房", "Toilet", "Bath", "Corridor", "Lobby", "Mechanical", "Storage", "儲藏", "車道" };
+                bool isExcluded = excludeKeywords.Any(k => roomName.IndexOf(k, StringComparison.OrdinalIgnoreCase) >= 0);
+
+                bool isPass = totalEffectiveArea >= requiredArea;
+
                 roomData.Add(new
                 {
                     ElementId = room.Id.GetIdValue(),
-                    Name = room.get_Parameter(BuiltInParameter.ROOM_NAME)?.AsString() ?? "未命名",
+                    Name = roomName,
                     Number = room.Number,
                     Level = doc.GetElement(room.LevelId)?.Name,
-                    Area = Math.Round(room.Area * 0.092903, 2),
+                    Area = Math.Round(roomAreaM2, 2),
+                    RequiredRatio = requiredRatio,
+                    RequiredArea = Math.Round(requiredArea, 2),
+                    TotalEffectiveArea = Math.Round(totalEffectiveArea, 2),
+                    IsPass = isPass,
+                    IsExcluded = isExcluded,
                     Openings = openings,
                     TagIds = tagIds
                 });
@@ -3989,6 +4077,43 @@ namespace RevitMCP.Core
                     }
                     throw new Exception($"外牆開口檢討失敗：{ex.Message}");
                 }
+            }
+        }
+
+        private JObject UndoOperation(JObject parameters)
+        {
+            try
+            {
+                // Revit API 並不允許在 Commit 之後直接從外部呼叫 Undo 改變模型，
+                // 因為外部命令本身是一個更大的交易。如果要復原先前的操作，
+                // 唯一安全的方式是使用 PostCommand 觸發 Revit 原生的復原指令。
+                
+                int steps = parameters["steps"] != null ? parameters["steps"].Value<int>() : 1;
+                
+                // Revit 的 PostCommand 一次只能觸發一個 Undo 步驟，
+                // 若要復原 N 個步驟，可以連續 PostCommand，但這依賴於 Revit 內部的事件迴圈。
+                for (int i = 0; i < steps; i++)
+                {
+                    RevitCommandId undoCommandId = RevitCommandId.LookupPostableCommandId(PostableCommand.Undo);
+                    if (undoCommandId != null && _uiApp.CanPostCommand(undoCommandId))
+                    {
+                        _uiApp.PostCommand(undoCommandId);
+                    }
+                    else
+                    {
+                        return new JObject { ["Success"] = false, ["Error"] = "無法發送 Undo 命令給 Revit。" };
+                    }
+                }
+                
+                return new JObject
+                {
+                    ["Success"] = true,
+                    ["Message"] = $"已發送 Undo 指令 (共 {steps} 步)。"
+                };
+            }
+            catch (Exception ex)
+            {
+                return new JObject { ["Success"] = false, ["Error"] = $"Undo 操作失敗: {ex.Message}" };
             }
         }
 

@@ -3,6 +3,7 @@ using Autodesk.Revit.UI;
 using System.Reflection;
 using RevitMCP.Core;
 using RevitMCP.Configuration;
+using Autodesk.Revit.UI.Events;
 
 namespace RevitMCP
 {
@@ -10,9 +11,11 @@ namespace RevitMCP
     {
         private static SocketService _socketService;
         private static UIApplication _uiApp;
+        private static bool _isServiceAutoStarted = false;
 
         public static SocketService SocketService => _socketService;
         public static UIApplication UIApp => _uiApp;
+        public static PushButton ToggleButton { get; private set; }
 
         public Result OnStartup(UIControlledApplication application)
         {
@@ -32,11 +35,11 @@ namespace RevitMCP
                 // 1. MCP 服務切換按鈕 (Toggle)
                 PushButtonData toggleButtonData = new PushButtonData(
                     "MCPToggle",
-                    "MCP 服務\n(開/關)",
+                    "MCP: 關閉 🔴",
                     assemblyPath,
                     "RevitMCP.Commands.ToggleServiceCommand");
                 toggleButtonData.ToolTip = "啟動或停止 MCP WebSocket 服務";
-                panel.AddItem(toggleButtonData);
+                ToggleButton = panel.AddItem(toggleButtonData) as PushButton;
 
                 // 2. 開啟日誌按鈕
                 PushButtonData logButtonData = new PushButtonData(
@@ -59,16 +62,16 @@ namespace RevitMCP
                 // 初始化 ExternalEventManager (必須在 UI 執行緒建立)
                 _ = ExternalEventManager.Instance;
 
-                // 註冊 Process 退出事件 — Revit crash 時 OnShutdown 不會被呼叫，
-                // 但 ProcessExit 仍有機會觸發，確保 HttpListener 被釋放，
-                // 避免 HTTP.sys 孤兒 Request Queue 佔住 port。
+                // 註冊 Process 退出事件
                 AppDomain.CurrentDomain.ProcessExit += (s, e) => EmergencyStopSocket();
+
+                // 註冊 Idling 事件，在 Revit 啟動並準備就緒時自動啟動 MCP 服務
+                application.Idling += OnIdling;
 
                 Logger.Info("RevitMCP Plugin 已成功載入");
 
-                TaskDialog.Show("RevitMCP", 
-                    "RevitMCP Plugin 已載入\n\n" +
-                    "請點擊「MCP 服務 (開/關)」按鈕來啟用 AI 控制功能");
+                // 取消原本的手動提示視窗，改為自動啟動
+                // TaskDialog.Show("RevitMCP", "RevitMCP Plugin 已載入...");
                 
                 return Result.Succeeded;
             }
@@ -77,6 +80,22 @@ namespace RevitMCP
                 Logger.Error("載入 MCP Tools 失敗", ex);
                 TaskDialog.Show("錯誤", "載入 MCP Tools 失敗: " + ex.Message);
                 return Result.Failed;
+            }
+        }
+
+        private void OnIdling(object sender, IdlingEventArgs e)
+        {
+            if (sender is UIApplication uiApp)
+            {
+                // 只執行一次
+                uiApp.Idling -= OnIdling;
+                
+                if (!_isServiceAutoStarted)
+                {
+                    _isServiceAutoStarted = true;
+                    Logger.Info("Revit 已就緒，自動啟動 MCP 服務...");
+                    StartMCPService(uiApp, silent: true);
+                }
             }
         }
 
@@ -116,7 +135,7 @@ namespace RevitMCP
         /// <summary>
         /// 啟動 MCP 服務
         /// </summary>
-        public static void StartMCPService(UIApplication uiApp)
+        public static void StartMCPService(UIApplication uiApp, bool silent = false)
         {
             try
             {
@@ -125,7 +144,10 @@ namespace RevitMCP
 
                 if (_socketService != null && _socketService.IsRunning)
                 {
-                    TaskDialog.Show("MCP 服務", "服務已在執行中。");
+                    if (!silent)
+                    {
+                        TaskDialog.Show("MCP 服務", "服務已在執行中。");
+                    }
                     return;
                 }
 
@@ -141,10 +163,20 @@ namespace RevitMCP
                 // 更新設定
                 settings.IsEnabled = true;
                 ConfigManager.Instance.SaveSettings();
+
+                // 更新按鈕狀態
+                if (ToggleButton != null)
+                {
+                    ToggleButton.ItemText = "MCP: 開啟 🟢";
+                }
             }
             catch (Exception ex)
             {
-                TaskDialog.Show("錯誤", $"啟動 MCP 服務失敗: {ex.Message}");
+                if (!silent)
+                {
+                    TaskDialog.Show("錯誤", $"啟動 MCP 服務失敗: {ex.Message}");
+                }
+                Logger.Error("啟動 MCP 服務失敗", ex);
             }
         }
 
@@ -164,6 +196,12 @@ namespace RevitMCP
                 var settings = ConfigManager.Instance.Settings;
                 settings.IsEnabled = false;
                 ConfigManager.Instance.SaveSettings();
+
+                // 更新按鈕狀態
+                if (ToggleButton != null)
+                {
+                    ToggleButton.ItemText = "MCP: 關閉 🔴";
+                }
             }
             catch (Exception ex)
             {

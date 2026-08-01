@@ -48,13 +48,13 @@ export const baseTools: Tool[] = [
     },
     {
         name: "delete_element",
-        description: "依 Element ID 刪除 Revit 元素。",
+        description: "依 Element ID 刪除 Revit 元素。可單筆或批量刪除。",
         inputSchema: {
             type: "object",
             properties: {
-                elementId: { type: "number", description: "要刪除的元素 ID" },
+                elementId: { type: "number", description: "要刪除的單一元素 ID (單選)" },
+                elementIds: { type: "array", items: { type: "number" }, description: "要刪除的元素 ID 列表 (多選)" },
             },
-            required: ["elementId"],
         },
     },
     {
@@ -74,6 +74,16 @@ export const baseTools: Tool[] = [
         name: "get_selected_elements",
         description: "取得使用者目前在 Revit 中選取的所有元素的基本資訊（ID、名稱、品類）。若是視圖或剖面標記，會一併回傳 Origin (X,Y,Z) 供空間排序使用。",
         inputSchema: { type: "object", properties: {} },
+    },
+    {
+        name: "undo_operation",
+        description: "復原 (Undo) 上一次或前 N 次的操作。這會觸發 Revit 原生的 Undo 指令。",
+        inputSchema: {
+            type: "object",
+            properties: {
+                steps: { type: "number", description: "要復原的步驟數量（預設為 1）", default: 1 },
+            },
+        },
     },
 
     // === 視圖控制 ===

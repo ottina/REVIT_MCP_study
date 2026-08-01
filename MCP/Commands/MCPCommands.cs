@@ -27,7 +27,6 @@ namespace RevitMCP.Commands
                     // 如果已連線，則停止
                     Application.StopMCPService();
                     Logger.Info("使用者手動停止 MCP 服務");
-                    TaskDialog.Show("MCP 服務", "🔴 服務已停止");
                 }
                 else
                 {
