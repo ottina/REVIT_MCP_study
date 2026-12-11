@@ -181,6 +181,14 @@ namespace RevitMCP.Core
                     case "undo_operation":
                         result = UndoOperation(parameters);
                         break;
+
+                    case "list_ribbon_commands":
+                        result = ListRibbonCommands(parameters);
+                        break;
+
+                    case "run_ribbon_command":
+                        result = RunRibbonCommand(parameters);
+                        break;
                     
                     case "zoom_to_element":
                         result = ZoomToElement(parameters);

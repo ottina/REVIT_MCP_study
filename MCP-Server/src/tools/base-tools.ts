@@ -85,6 +85,30 @@ export const baseTools: Tool[] = [
             },
         },
     },
+    {
+        name: "list_ribbon_commands",
+        description: "列出 Revit 功能區 (Ribbon) 上的按鈕與 CommandId（可用於尋找 pyRevit「自動化」分頁等自訂外掛按鈕）。",
+        inputSchema: {
+            type: "object",
+            properties: {
+                tabName: { type: "string", description: "（選填）分頁名稱關鍵字篩選，例如「自動化」、「pyRevit」" },
+                keyword: { type: "string", description: "（選填）按鈕名稱或面板關鍵字篩選，例如「面積」、「樓梯」" },
+                onlyPostable: { type: "boolean", description: "是否只列出目前可觸發的按鈕（預設 true）", default: true },
+            },
+        },
+    },
+    {
+        name: "run_ribbon_command",
+        description: "透過 Revit PostCommand 直接觸發功能區 (Ribbon) 上的按鈕（例如執行 pyRevit 自訂工具）。不影響原本工具程式碼。",
+        inputSchema: {
+            type: "object",
+            properties: {
+                commandId: { type: "string", description: "（與 buttonName 二擇一）精確的 Revit CommandId，可由 list_ribbon_commands 取得" },
+                buttonName: { type: "string", description: "（與 commandId 二擇一）按鈕名稱關鍵字，例如「面積自動分割」、「樓梯踏階」" },
+                tabName: { type: "string", description: "（選填）搭配 buttonName 使用，限定搜尋的分頁名稱，例如「自動化」" },
+            },
+        },
+    },
 
     // === 視圖控制 ===
     {
