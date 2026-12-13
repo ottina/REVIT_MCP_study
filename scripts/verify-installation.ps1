@@ -53,7 +53,7 @@ else {
 Write-Host ""
 Write-Host "[Check 2b] Duplicate .addin Check (All Installed Versions)..." -ForegroundColor Cyan
 $appDataPath = $env:APPDATA
-$supportedVersions = @("2022", "2023", "2024", "2025", "2026")
+$supportedVersions = @("2022", "2023", "2024", "2025", "2026", "2027")
 $duplicateFound = $false
 foreach ($ver in $supportedVersions) {
     $addinsDir = Join-Path $appDataPath "Autodesk\Revit\Addins\$ver"
@@ -100,14 +100,17 @@ else {
 # Check 4: Install Script
 Write-Host ""
 Write-Host "[Check 4] Install Script..." -ForegroundColor Cyan
-if (Test-Path "$scriptDir\install-addon-bom.ps1") {
-    $scriptContent = Get-Content "$scriptDir\install-addon-bom.ps1" -Raw
+if (Test-Path "$scriptDir\install-addon.ps1") {
+    $scriptContent = Get-Content "$scriptDir\install-addon.ps1" -Raw
     if ($scriptContent -match 'MCP\\\\MCP\\\\') {
         Write-Host "  ERROR: Script still contains MCP\\MCP\\ paths" -ForegroundColor Red
     }
     else {
         Write-Host "  PASS: Script paths corrected" -ForegroundColor Green
     }
+}
+else {
+    Write-Host "  ERROR: install-addon.ps1 not found (it is the one primary installer)" -ForegroundColor Red
 }
 
 # Summary
@@ -124,11 +127,12 @@ if (-not $foundDll) {
     Write-Host "   dotnet build -c Release.R24 RevitMCP.csproj   # Revit 2024" -ForegroundColor Gray
     Write-Host "   dotnet build -c Release.R25 RevitMCP.csproj   # Revit 2025" -ForegroundColor Gray
     Write-Host "   dotnet build -c Release.R26 RevitMCP.csproj   # Revit 2026" -ForegroundColor Gray
+    Write-Host "   dotnet build -c Release.R27 RevitMCP.csproj   # Revit 2027 (.NET 10 SDK)" -ForegroundColor Gray
     Write-Host ""
 }
 
 Write-Host "2. Run installation:" -ForegroundColor Yellow
-Write-Host "   .\scripts\install-addon-bom.ps1" -ForegroundColor Gray
+Write-Host "   .\scripts\install-addon.ps1 -Version 2024   # or -All" -ForegroundColor Gray
 Write-Host ""
 
 Write-Host "3. Verify in Revit:" -ForegroundColor Yellow

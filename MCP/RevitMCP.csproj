@@ -1,4 +1,4 @@
-<Project Sdk="Nice3point.Revit.Sdk/6.0.0">
+<Project Sdk="Nice3point.Revit.Sdk/6.3.2">
 
   <PropertyGroup>
     <RootNamespace>RevitMCP</RootNamespace>
@@ -10,8 +10,8 @@
     <DeployAddin>false</DeployAddin>
     <EnableDynamicLoading>true</EnableDynamicLoading>
     <Configurations>
-      Debug.R22;Debug.R23;Debug.R24;Debug.R25;Debug.R26;
-      Release.R22;Release.R23;Release.R24;Release.R25;Release.R26
+      Debug.R22;Debug.R23;Debug.R24;Debug.R25;Debug.R26;Debug.R27;
+      Release.R22;Release.R23;Release.R24;Release.R25;Release.R26;Release.R27
     </Configurations>
   </PropertyGroup>
 
@@ -20,6 +20,16 @@
     <PackageReference Include="Nice3point.Revit.Api.RevitAPIUI" Version="$(RevitVersion).*" />
     <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
     <PackageReference Include="ClosedXML" Version="0.102.3" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Resource Include="Resources\icon-32-on.png" />
+    <Resource Include="Resources\icon-32-off.png" />
+    <Resource Include="Resources\icon-32-log.png" />
+    <Resource Include="Resources\icon-32-settings.png" />
+    <Resource Include="Resources\icon-32-switch.png" />
+    <Resource Include="Resources\icon-32-camera.png" />
+    <Resource Include="Resources\icon-32-agent.png" />
   </ItemGroup>
 
 </Project>

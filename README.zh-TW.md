@@ -14,9 +14,9 @@ Revit MCP 透過 Model Context Protocol (MCP) 讓 AI Client 呼叫 Revit 工具�
 
 ## 這是什麼？
 
-用講人話的方式操作 Revit。跟你的 AI Client 說「幫這個視圖的牆全部標尺寸」或「檢查帷幕牆立面」，Revit 就會做——背後是 **167 個 MCP 工具**，由 **75 份專業 BIM SOP**（建築法規、數量計算、法規檢核）支撐。
+用講人話的方式操作 Revit。跟你的 AI Client 說「幫這個視圖的牆全部標尺寸」或「檢查帷幕牆立面」，Revit 就會做——背後是 **273 個 MCP 工具**，由 **123 份專業 BIM SOP**（建築法規、數量計算、法規檢核）支撐。
 
-**給誰用：** 使用 Revit、想要 AI 輔助且符合規範的 BIM 工程師與建築師。你需要 Windows 上的 Revit（2022–2026），並願意安裝一個 add-in。
+**給誰用：** 使用 Revit、想要 AI 輔助且符合規範的 BIM 工程師與建築師。你需要 Windows 上的 Revit（2022–2027），並願意安裝一個 add-in。
 
 ## 三步開始
 
@@ -33,9 +33,9 @@ Revit MCP 透過 Model Context Protocol (MCP) 讓 AI Client 呼叫 Revit 工具�
 
 | 項目 | 數量 | 來源 |
 |---|---:|---|
-| Runtime MCP tools | 167 | `MCP-Server/src/tools/index.ts` 的 `registerRevitTools()` |
-| Domain SOP files | 75 | `domain/*.md` 扣除 `README.md`，加上 `domain/references/*.md` |
-| Claude skills | 50 | `.claude/skills/*/SKILL.md` |
+| Runtime MCP tools | 273 | `MCP-Server/src/tools/index.ts` 的 `registerRevitTools()` |
+| Domain SOP files | 123 | `domain/*.md` 扣除 `README.md`，加上 `domain/references/*.md` |
+| Claude skills | 70 | `.claude/skills/*/SKILL.md` |
 
 如果這些數字改變，請同步更新 `CLAUDE.md`、本 README、`README.md`、`docs/DOCUMENT_AUDIENCE_INVENTORY.md`，並執行：
 
@@ -84,8 +84,8 @@ Autodesk Revit
 | 項目 | 需求 |
 |---|---|
 | OS | Windows 10 或更新版本 |
-| Revit | Autodesk Revit 2022、2023、2024、2025、2026 |
-| .NET | Revit 2022-2024 使用 .NET Framework 4.8；Revit 2025-2026 使用 .NET 8 |
+| Revit | Autodesk Revit 2022、2023、2024、2025、2026、2027 |
+| .NET | Revit 2022-2024 使用 .NET Framework 4.8；Revit 2025-2026 使用 .NET 8；Revit 2027 使用 .NET 10 |
 | Node.js | LTS，建議 20.x 或更新版本 |
 
 ## 一鍵安裝
@@ -141,7 +141,10 @@ dotnet build -c Release.R23 RevitMCP.csproj   # Revit 2023
 dotnet build -c Release.R24 RevitMCP.csproj   # Revit 2024
 dotnet build -c Release.R25 RevitMCP.csproj   # Revit 2025
 dotnet build -c Release.R26 RevitMCP.csproj   # Revit 2026
+dotnet build -c Release.R27 RevitMCP.csproj   # Revit 2027 (.NET 10 SDK)
 ```
+
+Revit 2027 使用 .NET 10（[Autodesk 遷移說明](https://blog.autodesk.io/revit-2027-sdk-net-10-api-changes-and-additions/)）。請安裝 .NET 10 SDK 並建置 `Release.R27`，不可直接沿用 R25/R26 DLL。安裝指令：`powershell -ExecutionPolicy Bypass -File scripts/install-addon.ps1 -Version 2027 -NonInteractive`，安裝位置為使用者的 Addins 目錄。已通過編譯與隔離目錄安裝測試；Revit 2027 內載入與工具操作仍待實機驗證。
 
 輸出路徑是：
 
@@ -160,8 +163,15 @@ MCP/bin/Release.R24/RevitMCP.dll
 建議使用：
 
 ```powershell
-.\scripts\install-addon.ps1
+# 指定 Revit 版本（必要時；偵測到多版本而未指定會要求你選擇，非互動模式則直接失敗，不會擅自挑）
+.\scripts\install-addon.ps1 -Version 2024
+
+# 多版本環境一次部署完
+.\scripts\install-addon.ps1 -All
 ```
+
+腳本會複製**建構產物中的全部 DLL**（R22–R24 為 13 個、R25–R26 為 8 個，兩者都正確）、
+部署前檢查建構產物世代是否與目標 Revit 相符、部署後逐檔 SHA256 驗證、並輪替舊版備份。
 
 手動部署時，`.addin` 與 DLL 必須放在對應版本的 Revit Addins 位置，並維持 `RevitMCP.addin` 內的相對 assembly path：
 
@@ -221,6 +231,8 @@ VS Code 設定在 `.vscode/mcp.json`：
 
 Revit 端的 WebSocket 服務採「獨占鎖」機制：同一時間只有一個 AI Client 能保持連線。第二個嘗試連線的 Client 會被直接拒絕（HTTP 409），而不是取代掉原本的連線——第一個連線因此維持穩定。因此多個 AI Client 是「切換使用」而不是「同時並用」：
 
+在這道鎖定檢查之前，只要 handshake 帶有瀏覽器的 `Origin` 標頭，就會直接以 HTTP 403 拒絕。這是為了擋掉另一種風險：WebSocket handshake 不受瀏覽器同源政策保護，若無此檢查，使用者瀏覽器裡開著的惡意分頁就可能在不知情的情況下操控 add-in。此規則沒有設定可以關閉，且不影響 MCP bridge——它本來就不會送出 `Origin` 標頭。
+
 1. 在 Revit ribbon 點擊 **「切換/釋放連線」** 按鈕，釋放目前的連線。
 2. 啟動或重新連線另一個 AI Client，它的 MCP Server 連上 `localhost:8964` 後即取得連線。
 3. **「MCP 設定」** 對話框會顯示目前是哪個 Client 持有連線（例如 `claude-code`、`claude-ai`）。
@@ -248,7 +260,7 @@ REVIT_MCP/
     Core/
       SocketService.cs         Revit-side WebSocket server
       ExternalEventManager.cs  UI-thread execution bridge
-      RevitCompatibility.cs    Revit 2022-2026 compatibility helpers
+      RevitCompatibility.cs    Revit 2022-2027 compatibility helpers
       CommandExecutor.cs       Main command dispatcher
       Commands/*.cs            Command modules
   MCP-Server/                  MCP Server (Node.js / TypeScript)

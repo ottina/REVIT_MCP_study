@@ -14,9 +14,9 @@ Revit MCP lets AI clients call Autodesk Revit tools through the Model Context Pr
 
 ## What is this?
 
-Talk to Revit in plain language. Ask your AI client to *"dimension every wall on this view"* or *"check the curtain-wall elevations"*, and Revit does it — through **167 MCP tools** backed by **75 professional BIM SOPs** (building code, quantity take-off, compliance checks).
+Talk to Revit in plain language. Ask your AI client to *"dimension every wall on this view"* or *"check the curtain-wall elevations"*, and Revit does it — through **273 MCP tools** backed by **123 professional BIM SOPs** (building code, quantity take-off, compliance checks).
 
-**Who it's for:** BIM engineers and architects who use Revit and want AI-assisted, standards-based workflows. You'll need Revit (2022–2026) on Windows and to be comfortable installing an add-in.
+**Who it's for:** BIM engineers and architects who use Revit and want AI-assisted, standards-based workflows. You'll need Revit (2022–2027) on Windows and to be comfortable installing an add-in.
 
 ## Quickstart (3 steps)
 
@@ -33,9 +33,9 @@ Questions or want to show what you built? → **[Discussions](https://github.com
 
 | Item | Count | Source |
 |---|---:|---|
-| Runtime MCP tools | 167 | `registerRevitTools()` in `MCP-Server/src/tools/index.ts` |
-| Domain SOP files | 75 | `domain/*.md` except `README.md`, plus `domain/references/*.md` |
-| Claude skills | 50 | `.claude/skills/*/SKILL.md` |
+| Runtime MCP tools | 273 | `registerRevitTools()` in `MCP-Server/src/tools/index.ts` |
+| Domain SOP files | 123 | `domain/*.md` except `README.md`, plus `domain/references/*.md` |
+| Claude skills | 70 | `.claude/skills/*/SKILL.md` |
 
 When these numbers change, update `CLAUDE.md`, `README.zh-TW.md`, this file, `docs/DOCUMENT_AUDIENCE_INVENTORY.md`, and run:
 
@@ -84,8 +84,8 @@ External AI clients do not need an API key inside this repository. Their account
 | Item | Requirement |
 |---|---|
 | OS | Windows 10 or later |
-| Revit | Autodesk Revit 2022, 2023, 2024, 2025, 2026 |
-| .NET | .NET Framework 4.8 for Revit 2022-2024; .NET 8 for Revit 2025-2026 |
+| Revit | Autodesk Revit 2022, 2023, 2024, 2025, 2026, 2027 |
+| .NET | .NET Framework 4.8 for Revit 2022-2024; .NET 8 for Revit 2025-2026; .NET 10 for Revit 2027 |
 | Node.js | LTS, preferably 20.x or later |
 
 ## One-Click Setup
@@ -141,7 +141,10 @@ dotnet build -c Release.R23 RevitMCP.csproj   # Revit 2023
 dotnet build -c Release.R24 RevitMCP.csproj   # Revit 2024
 dotnet build -c Release.R25 RevitMCP.csproj   # Revit 2025
 dotnet build -c Release.R26 RevitMCP.csproj   # Revit 2026
+dotnet build -c Release.R27 RevitMCP.csproj   # Revit 2027 (.NET 10 SDK)
 ```
+
+Revit 2027 uses .NET 10 ([Autodesk migration notes](https://blog.autodesk.io/revit-2027-sdk-net-10-api-changes-and-additions/)). Install the .NET 10 SDK and build `Release.R27`; do not reuse an R25/R26 DLL. Deploy with `powershell -ExecutionPolicy Bypass -File scripts/install-addon.ps1 -Version 2027 -NonInteractive`. The installer uses the supported per-user Addins directory. Compilation and isolated installer checks have passed; loading and tool execution inside Revit 2027 still need a live smoke test.
 
 Expected output:
 
@@ -160,8 +163,17 @@ MCP/bin/Release.R24/RevitMCP.dll
 Recommended:
 
 ```powershell
-.\scripts\install-addon.ps1
+# Pick the Revit version explicitly. With several installed and no -Version, the script asks;
+# in -NonInteractive mode it fails rather than guessing (it never silently picks the highest).
+.\scripts\install-addon.ps1 -Version 2024
+
+# Deploy to every installed version that has a matching build
+.\scripts\install-addon.ps1 -All
 ```
+
+The script copies **every DLL in the build output** (13 for R22-R24, 8 for R25-R26 — both are correct),
+checks the build generation matches the target Revit before copying, verifies each file by SHA256
+afterwards, and rotates old backups.
 
 For manual deployment, place the `.addin` file and DLL under the matching Revit Addins directory, and keep the relative assembly path in `RevitMCP.addin`:
 
@@ -221,6 +233,8 @@ Replace `<YOUR_PROJECT_PATH>` in the templates with the actual project path on y
 
 The Revit-side WebSocket service holds an exclusive lock: only one AI client can be connected at a time. A second client that tries to connect is cleanly rejected (HTTP 409), not swapped in — the first connection stays stable. Multiple AI clients are therefore used by switching, not concurrently:
 
+Before that lock check even runs, any handshake carrying a browser `Origin` header is rejected outright with HTTP 403. This closes a separate risk: a malicious page open in your browser could otherwise drive the add-in without your knowledge, since WebSocket handshakes aren't covered by the browser's same-origin policy. It has no settings opt-out and does not affect the MCP bridge, which never sends an `Origin` header.
+
 1. In the Revit ribbon, click the **"切換/釋放連線" (Switch/Release Connection)** button to release the current connection.
 2. Start or reconnect the other AI client; once its MCP server connects to `localhost:8964`, it takes the lock.
 3. The **"MCP 設定"** dialog shows which client currently holds the connection (e.g. `claude-code`, `claude-ai`).
@@ -248,7 +262,7 @@ REVIT_MCP/
     Core/
       SocketService.cs         Revit-side WebSocket server
       ExternalEventManager.cs  UI-thread execution bridge
-      RevitCompatibility.cs    Revit 2022-2026 compatibility helpers
+      RevitCompatibility.cs    Revit 2022-2027 compatibility helpers
       CommandExecutor.cs       Main command dispatcher
       Commands/*.cs            Command modules
   MCP-Server/                  MCP Server (Node.js / TypeScript)
