@@ -37,8 +37,8 @@ These counts must be derived from source, not copied by memory.
 
 | Item | Current Count | Source of Truth |
 |---|---:|---|
-| Runtime MCP tools | 273 | `registerRevitTools()` from `MCP-Server/src/tools/index.ts` |
-| Domain SOP files | 123 | `domain/*.md` except `domain/README.md`, plus `domain/references/*.md` |
+| Runtime MCP tools | 277 | `registerRevitTools()` from `MCP-Server/src/tools/index.ts` |
+| Domain SOP files | 127 | `domain/*.md` except `domain/README.md`, plus `domain/references/*.md` |
 | Claude skills | 70 | `.claude/skills/*/SKILL.md` |
 
 When these numbers change, update `CLAUDE.md`, `README.md`, `README.zh-TW.md`, `docs/DOCUMENT_AUDIENCE_INVENTORY.md`, and any public site copy that makes grand-total claims. Then run `scripts/verify-qaqc.ps1 -SkipBuild -SkipDeploy`.
@@ -369,7 +369,7 @@ Read the matching file before applying a workflow or calculation.
 | 步行距離, 避難步行距離, 逃生距離, 第93條, walking egress, audit_room_egress, generate_egress_sheet_note | `domain/walking-egress-review.md` |
 | 自動排版, 自動出圖, 圖紙排版, 視埠自動放置, 裝箱, bin packing, set_layout_boundary, auto_layout_sheets | `domain/auto-sheet-layout.md` |
 | 視圖樣板, 篩選器, filter override, 圖形覆寫, 樣板一致化, get_template_filter_overrides, copy_template_filter_overrides | `domain/view-template-filter-override-sync.md` |
-| 送照面積計算式, 樓板面積算式, 面積計算式, floor area formula, create_floor_area_formula | `domain/permit-floor-area-formula.md` |
+| 送照面積計算式, 樓板面積算式, 面積計算式, floor area formula, create_floor_area_formula, 面積計算檢核, 面積自動切塊, 計算列式過期, check_area_calculation, 更新計算列式, 寫回計算式, update_area_formulas, 切線, 切塊編號, update_area_cut_lines | `domain/permit-floor-area-formula.md` |
 | 順序編號, 編號插入, 圖面編號, 跳4, sequence numbering, create_sequence_numbers | `domain/sequence-numbering.md` |
 | 停車格重新編號, renumber_parking_spaces | `domain/parking-auto-numbering.md` |
 | 梁下淨高, 樑下淨高, 淨高檢討, 天花內管線空間, clear height, check_beam_clear_height | `domain/beam-clear-height-check.md` |
@@ -544,6 +544,39 @@ Rules:
 6. Any new domain file must include frontmatter consistent with `domain/frontmatter-standard.md`.
 7. Any new AI instruction file must declare whether it is canonical, redirect, command, skill, or local-only.
 8. Date-prefixed `docs/MMDD-*.html` files and event pages `docs/BIM_MCP/YYYY-MM/*.html` are immutable event snapshots: they must carry a `data-snapshot="YYYY-MM-DD"` banner (event pages: the canonical banner right after `<body>`, month matching the folder), their numbers are never re-synced, and QA/QC count checks intentionally skip them. Never write the token `data-snapshot` on a living page.
+
+## One-Time Mail Whitelist Check (Code for Taiwan notices)
+
+Meetup and newsletter notices are sent from `codefortaiwan.com@gmail.com`.
+Gmail frequently files them as spam, so teachers miss the location and Zoom
+links. Handle this once per machine, during or right after deployment:
+
+1. Check for the marker file `%USERPROFILE%\.bim-mcp\mail-whitelist.json`
+   on Windows, or `~/.bim-mcp/mail-whitelist.json` on macOS/Linux. It lives
+   outside the repo on purpose, so re-cloning or updating the repo does not
+   reset it.
+2. If the marker exists, skip this section silently. Never ask again,
+   whether the recorded status is `done` or `declined`.
+3. If the marker does not exist, ask the user once, in their language:
+   whether they want help whitelisting `codefortaiwan.com@gmail.com` so
+   meetup notices are not filed as spam. Explain the steps in this order
+   (a first-time teacher may never have received our mail, so do not start
+   with the spam folder):
+   - Add `codefortaiwan.com@gmail.com` to Google Contacts
+     (https://contacts.google.com, name it 數為CFT).
+   - On desktop, create a Gmail filter: from `codefortaiwan.com@gmail.com`
+     -> "Never send it to Spam",
+     at https://mail.google.com/mail/u/0/#settings/filters .
+   - Only if they previously received our mail and find it in the Gmail
+     spam folder: open it and tap "Report not spam".
+4. Never change the user's mail settings yourself and never ask for their
+   password. Guide them; they click. Opening the Gmail settings page for
+   them is fine.
+5. After they answer, write the marker file (create the `.bim-mcp` folder
+   if needed) with `status` (`done` or `declined`), `email`
+   (`codefortaiwan.com@gmail.com`), and `date` (YYYY-MM-DD). Either way,
+   do not ask again on later sessions. Only revisit if the user brings it
+   up or deletes the marker file.
 
 ## Final Pre-Response Checklist
 

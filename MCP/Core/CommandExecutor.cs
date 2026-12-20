@@ -327,6 +327,18 @@ namespace RevitMCP.Core
                         result = CreateFloorAreaFormula(parameters);
                         break;
 
+                    case "check_area_calculation":
+                        result = CheckAreaCalculation(parameters);
+                        break;
+
+                    case "update_area_formulas":
+                        result = UpdateAreaFormulas(parameters);
+                        break;
+
+                    case "update_area_cut_lines":
+                        result = UpdateAreaCutLines(parameters);
+                        break;
+
                     case "create_wall_outline_area":
                         result = CreateWallOutlineArea(parameters);
                         break;
@@ -414,6 +426,14 @@ namespace RevitMCP.Core
 
                     case "get_link_display_settings":
                         result = GetLinkDisplaySettings(parameters);
+                        break;
+
+                    case "copy_link_display_settings":
+                        result = LinkDisplayCopyJobs.Handle(_uiApp, parameters, request.ConnectionToken);
+                        break;
+
+                    case "execute_link_display_copy":
+                        result = LinkDisplayCopyJobs.Queue(parameters.Value<string>("requestId"), request.ConnectionToken);
                         break;
 
                     case "set_link_display_settings":

@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>2026-12-20 十二月小聚開場 · 十二月回顧 · BIM_MCP</title>
+<meta property="og:title" content="MCP 十二月小聚開場：十二月回顧">
+<meta property="og:description" content="2026-12：工具 239→277、Domain 94→127、Skills 61→70。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Noto+Sans+TC:wght@300;400;600;700;800&display=swap">
+<style>
+:root {
+  --bg:#000; --panel:#0a0a0a; --line:rgba(255,255,255,.08); --line2:rgba(255,255,255,.16);
+  --tx:#fff; --tx2:rgba(255,255,255,.72); --tx3:rgba(255,255,255,.5);
+  --accent:#60a5fa; --warn:#fbbf24;
+  --s1:#338ced; --s2:#e76624; --s3:#00a888;
+  --sans:"Noto Sans TC",system-ui,sans-serif; --mono:"JetBrains Mono",ui-monospace,monospace;
+}
+* { box-sizing:border-box; margin:0; padding:0; }
+html,body { height:100%; background:var(--bg); color:var(--tx); font-family:var(--sans); overflow:hidden; }
+a { color:var(--accent); text-decoration:none; border-bottom:1px solid rgba(96,165,250,.35); }
+#stage { position:absolute; left:50%; top:50%; width:1600px; height:900px; transform-origin:center center; }
+.slide { position:absolute; inset:0; padding:72px 96px; display:none; flex-direction:column; background:var(--bg); }
+.slide.active { display:flex; }
+.eyebrow { font-family:var(--mono); font-size:18px; letter-spacing:3px; color:var(--accent); text-transform:uppercase; margin-bottom:20px; }
+h1 { font-size:120px; line-height:1.08; font-weight:800; letter-spacing:-2px; }
+h2 { font-size:54px; font-weight:800; line-height:1.2; margin-bottom:36px; }
+.sub { font-size:30px; color:var(--tx2); line-height:1.6; margin-top:32px; }
+.note { font-size:20px; color:var(--tx3); line-height:1.6; margin-top:auto; }
+.note strong { color:var(--warn); font-weight:600; }
+.cover { justify-content:center; }
+.cover-stats { display:flex; gap:72px; margin-top:56px; }
+.cover-stats b { display:block; font-family:var(--mono); font-size:64px; font-weight:700; }
+.cover-stats b i { font-style:normal; color:var(--tx3); margin:0 8px; font-weight:400; }
+.cover-stats span { font-size:22px; color:var(--tx3); }
+.hint { position:absolute; bottom:56px; left:96px; font-family:var(--mono); font-size:16px; color:var(--tx3); }
+.links { font-size:24px; margin-top:48px; color:var(--tx3); }
+/* month */
+.tl { display:flex; gap:10px; margin-bottom:40px; }
+.tl-dot { width:40px; height:6px; border-radius:3px; background:var(--line2); }
+.tl-dot.past { background:rgba(96,165,250,.4); }
+.tl-dot.on { background:var(--accent); }
+.mgrid { display:grid; grid-template-columns:520px 1fr; gap:72px; flex:1; min-height:0; }
+.myear { font-family:var(--mono); font-size:26px; color:var(--tx3); }
+.mnum { font-family:var(--mono); font-size:180px; font-weight:700; line-height:1; letter-spacing:-6px; }
+.mnum small { font-family:var(--sans); font-size:48px; letter-spacing:0; margin-left:8px; color:var(--tx2); }
+.mtheme { font-size:40px; font-weight:800; line-height:1.3; margin-top:20px; }
+.mstats { display:grid; grid-template-columns:repeat(3,1fr); gap:16px 20px; margin-top:40px; }
+.ms { border-top:2px solid var(--line2); padding-top:10px; }
+.ms b { display:block; font-family:var(--mono); font-size:34px; font-weight:700; }
+.ms span { font-family:var(--mono); font-size:15px; color:var(--tx3); letter-spacing:1px; }
+.pts { list-style:none; display:flex; flex-direction:column; gap:22px; }
+.pts li { border-left:3px solid var(--accent); padding-left:22px; }
+.pt { display:block; font-size:29px; line-height:1.45; }
+.src { display:block; font-family:var(--mono); font-size:15px; color:var(--tx3); margin-top:4px; }
+.comm { margin-top:32px; font-size:21px; color:var(--tx2); line-height:1.6; }
+.tag { display:inline-block; font-family:var(--mono); font-size:14px; color:var(--bg); background:var(--tx2); border-radius:4px; padding:2px 8px; margin-right:12px; vertical-align:2px; }
+.take { margin-top:28px; padding-top:22px; border-top:1px solid var(--line2); font-size:34px; font-weight:700; color:var(--warn); }
+/* chart */
+.chart-wrap { position:relative; flex:1; min-height:0; }
+.legend { display:flex; gap:32px; font-size:20px; color:var(--tx2); margin-bottom:8px; }
+.legend i { display:inline-block; width:22px; height:4px; border-radius:2px; margin-right:10px; vertical-align:middle; }
+.chart { width:100%; height:500px; }
+.chart svg { display:block; }
+.tip { position:absolute; pointer-events:none; background:#141414; border:1px solid var(--line2); border-radius:8px; padding:12px 16px; font-size:18px; line-height:1.6; display:none; min-width:200px; }
+.tip .r { display:flex; justify-content:space-between; gap:20px; }
+.tip .k i { display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:8px; }
+.tip .v { font-family:var(--mono); }
+.tbl-btn { margin-left:16px; font:inherit; font-size:18px; color:var(--accent); background:none; border:1px solid rgba(96,165,250,.4); border-radius:6px; padding:2px 12px; cursor:pointer; }
+.data-tbl { position:absolute; right:96px; top:150px; background:#0e0e0e; border:1px solid var(--line2); border-collapse:collapse; font-family:var(--mono); font-size:17px; }
+.data-tbl th,.data-tbl td { padding:5px 18px; text-align:right; border-bottom:1px solid var(--line); }
+.data-tbl th { color:var(--tx3); font-weight:500; }
+/* december / authors / turns / todo */
+.steps { display:grid; grid-template-columns:repeat(3,1fr); gap:28px; }
+.step { border:1px solid var(--line2); border-radius:14px; padding:30px; background:var(--panel); }
+.sd { font-family:var(--mono); color:var(--accent); font-size:22px; }
+.sn { font-family:var(--mono); font-size:46px; font-weight:700; margin:10px 0 16px; }
+.step p { font-size:22px; color:var(--tx2); line-height:1.6; }
+.authors { display:flex; flex-wrap:wrap; gap:14px; }
+.au { border:1px solid var(--line2); border-radius:999px; padding:10px 22px; font-size:24px; display:flex; gap:14px; align-items:baseline; }
+.au b { font-weight:600; }
+.au i { font-style:normal; font-family:var(--mono); color:var(--accent); font-size:20px; }
+.turns { list-style:none; counter-reset:t; display:flex; flex-direction:column; gap:26px; }
+.turns li { counter-increment:t; display:grid; grid-template-columns:80px 200px 1fr; align-items:baseline; font-size:32px; }
+.turns li::before { content:counter(t); font-family:var(--mono); font-size:40px; color:var(--warn); font-weight:700; }
+.turns b { font-family:var(--mono); color:var(--accent); font-weight:500; font-size:28px; }
+.todo { display:grid; grid-template-columns:1fr 1fr; gap:24px; }
+.td { border-left:4px solid var(--warn); background:var(--panel); padding:24px 28px; border-radius:0 12px 12px 0; }
+.td b { font-size:30px; }
+.td p { font-size:22px; color:var(--tx2); line-height:1.6; margin-top:8px; }
+/* chrome */
+#bar { position:fixed; left:0; bottom:0; height:4px; background:var(--accent); transition:width .25s; z-index:10; }
+#count { position:fixed; left:130px; bottom:14px; font-family:var(--mono); font-size:13px; color:var(--tx3); z-index:10; }
+#home { position:fixed; left:20px; bottom:12px; font-family:var(--mono); font-size:13px; z-index:10; }
+@media print {
+  @page { size:1600px 900px; margin:0; }
+  html,body { overflow:visible; height:auto; }
+  #stage { position:static; transform:none !important; width:1600px; height:auto; }
+  .slide { position:relative; display:flex !important; width:1600px; height:900px; page-break-after:always; }
+  #bar,#count,#home,.hint,.tbl-btn,[data-snapshot] { display:none !important; }
+}
+</style>
+</head>
+<body>
+<div data-snapshot="2026-12-20" style="position:fixed;bottom:12px;right:12px;z-index:9999;background:rgba(15,23,42,.92);color:#fbbf24;padding:6px 14px;font-size:12px;border:1px solid #334155;border-radius:8px;pointer-events:none;">2026-12-20 活動快照 snapshot · 數字為當時狀態，最新統計見 BIM_MCP 知識站</div>
+<div id="stage">
+<section class="slide cover" data-title="封面">
+  <div class="eyebrow">MCP 十二月小聚 · 2026-12-20</div>
+  <h1>十二月回顧</h1>
+  <div class="cover-stats">
+    <div><b>239<i>→</i>277</b><span>MCP 工具</span></div>
+    <div><b>94<i>→</i>127</b><span>Domain SOP</span></div>
+    <div><b>61<i>→</i>70</b><span>Skills</span></div>
+  </div>
+</section>
+<section class="slide" data-title="12-08 PR">
+  <div class="eyebrow">12-08 · 收編 PR</div>
+  <h2>3 支 PR</h2>
+  <ul class="pts"><li><span class="pt">CAD 圖塊：Linked DWG 巢狀 block 改走 SymbolGeometry</span><span class="src">#147 @Rumi-3653</span></li><li><span class="pt">單位與排煙工具的法條引用修正</span><span class="src">#149 @a0917-cell</span></li><li><span class="pt">rfa_* 族群編輯器 10 支、Revit 2027 支援、rfa-family-authoring domain</span><span class="src">#153 @CWLin0518 · 工具 239→249</span></li></ul>
+</section>
+<section class="slide" data-title="12-08 fork">
+  <div class="eyebrow">12-08 · 從 fork 收編</div>
+  <h2>5 項 · 工具 249→262</h2>
+  <ul class="pts"><li><span class="pt">Revit 2027 產生剖面 Key Plan 當機修正</span><span class="src">@CyberPotato0416</span></li><li><span class="pt">視圖樣板篩選器覆寫同步、剖面自動排上圖紙</span><span class="src">@SEven777-a</span></li><li><span class="pt">preview_dwg_beams 加 includeGeometry，雙線辨識可用來翻牆</span><span class="src">@sx89514 · issue #150</span></li><li><span class="pt">避難步行距離檢討 audit_room_egress</span><span class="src">@phondo · @Fanchiang0418</span></li><li><span class="pt">照範本建圖紙放視圖、樓梯剖面標註重建</span><span class="src">@jw1210</span></li></ul>
+</section>
+<section class="slide" data-title="電子報">
+  <div class="eyebrow">12-09 · 12 月電子報</div>
+  <h2>6 篇</h2>
+  <ul class="pts"><li><span class="pt">Revit 2027 產生剖面 Key Plan 會當機——原因與修正</span><span class="src">01</span></li><li><span class="pt">視圖樣板篩選器一鍵對齊、剖面自動排上圖紙</span><span class="src">02</span></li><li><span class="pt">一個參數，讓梁翻模的辨識也能拿來翻牆</span><span class="src">03</span></li><li><span class="pt">避難步行距離檢討</span><span class="src">04</span></li><li><span class="pt">照範本建圖紙、把樓梯標註照樣重做一層</span><span class="src">05</span></li><li><span class="pt">介面升級：功能區服務狀態圖示、相機管理面板</span><span class="src">06 · @laytonluo @7alexhuang-ux</span></li></ul>
+</section>
+<section class="slide" data-title="實機測試">
+  <div class="eyebrow">12-08～12-09 · Revit 2025 實機測試</div>
+  <h2>測試後修正</h2>
+  <ul class="pts"><li><span class="pt">audit_room_egress：七項缺陷修正，重測通過</span><span class="src">log 12-09 01:00～02:00</span></li><li><span class="pt">清除舊路徑改為只刪工具自己標記的 PathOfTravel</span><span class="src">log 12-09 02:00</span></li><li><span class="pt">auto_layout_sheets：避開圖紙上既有視埠、圖紙編號規則統一</span><span class="src">log 12-09 03:30～05:00</span></li><li><span class="pt">create_dimensions_from_references：含軸線參考重測通過</span><span class="src">log 12-09 07:30</span></li></ul>
+</section>
+<section class="slide" data-title="12-12 收編">
+  <div class="eyebrow">12-12 · 收編 PR</div>
+  <h2>19 支 PR · 工具 262→272</h2>
+  <ul class="pts"><li><span class="pt">domain／skill／lessons 16 支（裝修、視圖建立、明細表、面積方案、修訂雲、Excel 等）</span><span class="src">#155～#166、#175～#178 @Jacky820507</span></li><li><span class="pt">DWG 翻模稽核 audit_dwg_import、結構尺寸表 export_dwg_size_table</span><span class="src">#167 @a0917-cell</span></li><li><span class="pt">互動點選、繞牆面積、批次文字替換、牆頂貼齊結構、柱→樑→板、門窗型別標記重編（8 支）</span><span class="src">#168 @a0917-cell</span></li><li><span class="pt">CAD 詳圖淨化匯入與自動排版 SOP</span><span class="src">#179 @ottina</span></li></ul>
+</section>
+<section class="slide" data-title="AI 助手">
+  <div class="eyebrow">12-12 · 同週</div>
+  <h2>Revit 內建 AI 助手</h2>
+  <ul class="pts"><li><span class="pt">Revit 內建 WPF AI 助手停靠面板：MCP 工具、Domain／Skill 載入、對話依文件綁定</span><span class="src">#180 @h30190</span></li><li><span class="pt">join_element_geometry：接合實體重疊的元素（例：柱切牆）</span><span class="src">#181 @MaxCoffeeYu · 工具 273</span></li><li><span class="pt">AI 助手面板 Markdown 反斜線跳脫修正</span><span class="src">@a0917-cell</span></li></ul>
+</section>
+<section class="slide" data-title="12-19 收編">
+  <div class="eyebrow">12-19 · 收編 PR</div>
+  <h2>6 支 PR · 工具 273→277</h2>
+  <ul class="pts"><li><span class="pt">建照面積計算：check_area_calculation、update_area_formulas、update_area_cut_lines</span><span class="src">#182 @yunchen-kt</span></li><li><span class="pt">copy_link_display_settings、材質影像重新連結同名檔判定</span><span class="src">#186 @916kevin-gif</span></li><li><span class="pt">標籤引線正交整理</span><span class="src">#185 @CyberPotato0416</span></li><li><span class="pt">室內牆立面展開圖</span><span class="src">#187 @ciszon21-commits</span></li><li><span class="pt">建照求積的外框分割</span><span class="src">#188 @ciszon21-commits</span></li><li><span class="pt">lessons L-096～L-119</span><span class="src">#189 @ciszon21-commits</span></li></ul>
+</section>
+</div>
+<div id="bar"></div>
+<a id="home" href="../index.html">← BIM_MCP</a>
+<div id="count"></div>
+<script>
+(function(){
+  var slides = [].slice.call(document.querySelectorAll('.slide')), cur = 0;
+  function fit(){ var s = Math.min(innerWidth/1600, innerHeight/900); document.getElementById('stage').style.transform = 'translate(-50%,-50%) scale(' + s + ')'; }
+  function go(n){
+    cur = Math.max(0, Math.min(slides.length-1, n));
+    slides.forEach(function(el,i){ el.classList.toggle('active', i===cur); });
+    document.getElementById('bar').style.width = ((cur+1)/slides.length*100) + '%';
+    document.getElementById('count').textContent = (cur+1) + ' / ' + slides.length;
+    if (location.hash !== '#' + (cur+1)) history.replaceState(null, '', '#' + (cur+1));
+  }
+  document.addEventListener('keydown', function(e){
+    if (['ArrowRight','PageDown',' ','Enter'].indexOf(e.key) >= 0) { e.preventDefault(); go(cur+1); }
+    else if (['ArrowLeft','PageUp','Backspace'].indexOf(e.key) >= 0) { e.preventDefault(); go(cur-1); }
+    else if (e.key === 'Home') go(0); else if (e.key === 'End') go(slides.length-1);
+    else if (e.key === 'f' || e.key === 'F') { if (!document.fullscreenElement) document.documentElement.requestFullscreen(); else document.exitFullscreen(); }
+  });
+  document.getElementById('stage').addEventListener('click', function(e){ if (e.target.closest('a')) return; go(e.clientX > innerWidth/2 ? cur+1 : cur-1); });
+  addEventListener('resize', fit);
+  addEventListener('hashchange', function(){ var n = parseInt(location.hash.slice(1),10); if (n) go(n-1); });
+  fit(); var st = parseInt(location.hash.slice(1),10); go(st ? st-1 : 0);
+})();
+</script>
+</body>
+</html>

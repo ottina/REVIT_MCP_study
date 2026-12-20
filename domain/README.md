@@ -33,7 +33,7 @@
 | `dependent-view-crop-workflow.md` | dependent-view-crop | 從屬視圖、分區出圖 |
 | `walking-egress-review.md` | walking-egress-review | 步行距離、避難步行距離、第93條、逃生距離 |
 
-### 不需要成為 Skill 的 Domain（36 個，含 README）
+### 不需要成為 Skill 的 Domain（40 個，含 README）
 
 | Domain 文件 | 類型 | 不成為 Skill 的原因 |
 |------------|------|-------------------|
@@ -63,7 +63,7 @@
 | `view-template-comparison.md` | 唯讀審計規範 | 定義多 View Template 差異矩陣的比對演算法與矩陣視圖 UI 規範；嚴格禁止任何覆蓋寫入，屬出圖期 QC 審計方法，尚無專屬 Skill |
 | `revit-batch-family-shared-param-injection-spec.md` | 增益集架構規範 | 門窗族群共用參數批次注入的四段解耦架構（`.rvt` 走 CategoryBinding、`.rfa` 走 `FamilyManager.AddParameter`）；本研習庫未含其實做程式碼，供開發參考，無對應 MCP 工具與 Skill |
 | `material-image-relinking.md` | 工具操作規範 | `relink_material_images` 的資料夾／檔名比對規則與衝突判定表，是單一工具的使用邊界說明，非多步驟工作流程 |
-| `permit-floor-area-formula.md` | 工具方法定義 | `create_floor_area_formula` 把使用者已切好的矩形／三角形區域轉成送照面積計算式並對帳；不定義哪些面積該計入（見 `floor-area-review.md`），無專屬 Skill |
+| `permit-floor-area-formula.md` | 工具方法定義 | `create_floor_area_formula` 把使用者已切好的矩形／三角形區域轉成送照面積計算式並對帳；`update_area_formulas` 把重新列出的計算式寫回參數（先預覽後寫入）；`check_area_calculation`（唯讀）自動切塊列式並核對既有計算式；不定義哪些面積該計入（見 `floor-area-review.md`），無專屬 Skill |
 | `sequence-numbering.md` | 工具方法定義 | `create_sequence_numbers` 在視圖上放順序編號文字（可跳 4）；寫參數的編號見 `parking-auto-numbering.md`，無專屬 Skill |
 | `beam-clear-height-check.md` | 檢討方法 | `check_beam_clear_height` 以射線量測梁底至樓板頂淨高與天花內空間；要求值由使用者給定、無預設，尚無專屬 Skill |
 | `mep-spacing-clearance-check.md` | 檢討方法 | `check_mep_spacing` 檢查管線彼此（含保溫、含連結模型）與結構的外緣淨距；預留值由使用者給定、無預設，尚無專屬 Skill |
@@ -72,6 +72,10 @@
 | `revit-regenerate-in-subtransaction.md` | 防呆／踩雷 SOP | 不要在 SubTransaction 內為了驗證而 `doc.Regenerate()`、剖面視圖不逐元素 `SetElementOverrides`（Revit 2027 剖面 Key Plan 崩潰，貢獻者回報）；維護者未實機重現，無專屬 Skill |
 | `dwg-double-line-wall-extraction.md` | 工作流程（延伸用法） | 重用 `preview_dwg_beams` 的 `includeGeometry` 取雙線牆中心線，審查後交給 `create_wall`；提案者回報可行、維護者未實機驗證，無專屬 Skill |
 | `stair-annotation-replication.md` | 工作流程 | 讀樓梯剖面尺寸標註所參考的面，在另一視圖重新取參考後重建尺寸標註與踏板編號（含連結模型樓梯）；未經維護者實機驗證，無專屬 Skill |
+| `permit-area-decomposition.md` | 方法規格 | 建照求積的外框取得與修復、17 種分割方式與自動挑選、判形與算式、弧邊弓形、對帳、寫回面積邊界與 Area；外框融合、分割、建立 Area 目前沒有對應工具（†），工具出現後可改列 Skill |
+| `interior-unfolded-elevation-workflow.md` | 工作流程 | 大型或不規則空間的室內牆立面展開（沿牆逐段剖面、依牆序左右相鄰排圖）；房間 → 連續牆面規劃、依淨距批次建剖面、依牆序排版目前沒有對應工具，半自動流程只用現有工具；工具出現後可改列 Skill |
+| `tag-leader-orthogonal-alignment.md` | 方法規格 | 標籤引線整理成沿視圖軸的 90 度折線、箭頭端點不動（Revit 2027 範例模型實測：平面、旋轉平面、剖面）；目前沒有對應工具，工具出現後可改列 Skill |
+| `link-display-copy-workflow.md` | 工作流程 | 單一工具 `copy_link_display_settings` 的使用流程（來源、目標、複製範圍與版本限制）；單工具不必開 Skill |
 | `README.md` | 目錄導航 | 本檔案，不是工作流程 |
 
 ---
