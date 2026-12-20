@@ -4814,22 +4814,19 @@ namespace RevitMCP.Core
             string categoryName = parameters["category"]?.Value<string>();
             var fieldNames = parameters["fields"]?.ToObject<List<string>>() ?? new List<string>();
 
+            // 品類：接受中文名稱、英文內建名稱（RevisionClouds）或 OST_ 名稱。
+            // 有給品類卻對不到時直接報錯，不默默改建成多重品類明細表。
+            ElementId categoryId = ElementId.InvalidElementId;
+            if (!string.IsNullOrEmpty(categoryName))
+            {
+                categoryId = ResolveCategoryId(doc, categoryName.Trim());
+                if (categoryId == ElementId.InvalidElementId)
+                    throw new Exception($"找不到品類: {categoryName}。可用中文名稱、內建名稱（例如 RevisionClouds）或 OST_ 名稱。");
+            }
+
             using (Transaction trans = new Transaction(doc, "建立明細表"))
             {
                 trans.Start();
-
-                ElementId categoryId = ElementId.InvalidElementId;
-                if (!string.IsNullOrEmpty(categoryName))
-                {
-                    foreach (Category cat in doc.Settings.Categories)
-                    {
-                        if (cat.Name.Equals(categoryName, StringComparison.OrdinalIgnoreCase))
-                        {
-                            categoryId = cat.Id;
-                            break;
-                        }
-                    }
-                }
 
                 ViewSchedule schedule = ViewSchedule.CreateSchedule(doc, categoryId);
                 schedule.Name = scheduleName;

@@ -12,7 +12,7 @@ export const scheduleTools: Tool[] = [
             type: "object",
             properties: {
                 name: { type: "string", description: "明細表名稱" },
-                category: { type: "string", description: "品類名稱（如：'Walls', 'Rooms', 'Pipes'）" },
+                category: { type: "string", description: "品類：中文名稱、內建名稱（如 'Walls', 'Rooms', 'RevisionClouds'）或 OST_ 名稱。對不到會報錯；省略 = 多重品類明細表" },
                 fields: { type: "array", items: { type: "string" }, description: "欄位名稱列表" },
             },
             required: ["name"],
